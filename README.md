@@ -8,16 +8,22 @@ Most "dark mode" userscripts simply apply `filter: invert(1)` to the whole page.
 
 ---
 
-## Download
+## Download (version 1.1.1)
 
-| Source | File | Version |
+Pick the package for your browser — each ZIP contains only the extension files plus a short `INSTALL.txt` for that browser:
+
+| Browser | Download | Version |
 | --- | --- | --- |
-| Latest release (recommended) | [Dark-Page-v1.1.1.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1.zip) | 1.1.1 |
-| Release notes | [v1.1.1](https://github.com/faroukserk/dark-page/releases/tag/v1.1.1) | 1.1.1 |
-| Source archive | [Download ZIP](https://github.com/faroukserk/dark-page/archive/refs/heads/main.zip) | `main` |
-| Earlier releases | [v1.1.0](https://github.com/faroukserk/dark-page/releases/tag/v1.1.0), [v1.0.0](https://github.com/faroukserk/dark-page/blob/main/Dark-Page-v1.0.0.zip) | 1.1.0 / 1.0.0 |
+| **Google Chrome** | [Dark-Page-v1.1.1-Chrome.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Chrome.zip) | 1.1.1 |
+| **Microsoft Edge** | [Dark-Page-v1.1.1-Edge.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Edge.zip) | 1.1.1 |
+| **Brave** | [Dark-Page-v1.1.1-Brave.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Brave.zip) | 1.1.1 |
+| **Opera** | [Dark-Page-v1.1.1-Opera.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Opera.zip) | 1.1.1 |
+| **Vivaldi** | [Dark-Page-v1.1.1-Vivaldi.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Vivaldi.zip) | 1.1.1 |
+| Any Chromium browser | [Dark-Page-v1.1.1.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1.zip) (universal) | 1.1.1 |
 
-The release ZIP contains an unpacked extension folder at its root (`manifest.json`, `background.js`, `icons/`, `src/`). Extract it and load the extracted folder — do **not** load the `.zip` file itself or the repository root (which also contains tests and scripts).
+All [v1.1.1 release notes and assets](https://github.com/faroukserk/dark-page/releases/tag/v1.1.1) are on the Releases page. Older versions: [v1.1.0](https://github.com/faroukserk/dark-page/releases/tag/v1.1.0), [v1.0.0 ZIP](https://github.com/faroukserk/dark-page/blob/main/Dark-Page-v1.0.0.zip). Source code: [Download ZIP](https://github.com/faroukserk/dark-page/archive/refs/heads/main.zip).
+
+Each ZIP contains an unpacked extension at its root (`manifest.json`, `background.js`, `icons/`, `src/`, `INSTALL.txt`). Extract it and load the extracted folder — do **not** load the `.zip` file itself or the repository root (which also contains tests and scripts).
 
 ---
 
@@ -25,13 +31,13 @@ The release ZIP contains an unpacked extension folder at its root (`manifest.jso
 
 Dark Page is a Manifest V3 extension built for Chromium browsers. It is not published in any browser store yet, so install it as an unpacked extension:
 
-| Browser | Version | Install steps |
-| --- | --- | --- |
-| **Google Chrome** | 120+ | Download the release ZIP, extract it, open `chrome://extensions`, enable **Developer mode** (top right), click **Load unpacked**, and select the extracted folder. |
-| **Microsoft Edge** | 120+ | Download the release ZIP, extract it, open `edge://extensions`, enable **Developer mode** (left sidebar), click **Load unpacked**, and select the extracted folder. |
-| **Brave** | 1.60+ | Download the release ZIP, extract it, open `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder. |
-| **Opera** | 106+ | Download the release ZIP, extract it, open `opera://extensions`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder. |
-| **Vivaldi** | 6.5+ | Download the release ZIP, extract it, open `vivaldi://extensions`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder. |
+| Browser | Minimum version | Download | Install steps |
+| --- | --- | --- | --- |
+| **Google Chrome** | 120+ | [Chrome ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Chrome.zip) | Extract, open `chrome://extensions`, enable **Developer mode** (top right), click **Load unpacked**, select the extracted folder. |
+| **Microsoft Edge** | 120+ | [Edge ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Edge.zip) | Extract, open `edge://extensions`, enable **Developer mode** (left sidebar), click **Load unpacked**, select the extracted folder. |
+| **Brave** | 1.60+ | [Brave ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Brave.zip) | Extract, open `brave://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
+| **Opera** | 106+ | [Opera ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Opera.zip) | Extract, open `opera://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
+| **Vivaldi** | 6.5+ | [Vivaldi ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Vivaldi.zip) | Extract, open `vivaldi://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
 
 **Firefox:** Manifest V3 support differs and Firefox does not implement `match_origin_as_fallback`. The core color engine is browser-agnostic, but Firefox is not officially tested or supported. If you want Firefox support, open an issue.
 
@@ -155,7 +161,12 @@ scripts/diagnose-site.mjs  Site diagnostic probe
 scripts/cf-probe.mjs       Cloudflare challenge probe
 tests/core.test.cjs        Node unit tests for color/native-dark logic
 tests/screenshots/         Visual verification captures
-Dark-Page-v1.1.1.zip       Packaged release build
+Dark-Page-v1.1.1-Chrome.zip   Per-browser release packages (same runtime + INSTALL.txt)
+Dark-Page-v1.1.1-Edge.zip
+Dark-Page-v1.1.1-Brave.zip
+Dark-Page-v1.1.1-Opera.zip
+Dark-Page-v1.1.1-Vivaldi.zip
+Dark-Page-v1.1.1.zip          Universal Chromium package
 ```
 
 ### Run tests
@@ -169,7 +180,7 @@ The E2E harness launches headless Microsoft Edge (expected at `C:\Program Files 
 
 ### Package a release
 
-Copy the runtime files (`manifest.json`, `background.js`, `icons/`, `src/`) into a ZIP with those paths at the archive root. Do not include `tests/`, `scripts/`, `.workbuddy-ai/`, or the `.git/` directory.
+Copy the runtime files (`manifest.json`, `background.js`, `icons/`, `src/`) into a ZIP with those paths at the archive root, plus a browser-specific `INSTALL.txt` for each per-browser package. Do not include `tests/`, `scripts/`, `.workbuddy-ai/`, or the `.git/` directory.
 
 ---
 
