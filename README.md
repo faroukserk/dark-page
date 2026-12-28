@@ -10,7 +10,25 @@ Most "dark mode" userscripts simply apply `filter: invert(1)` to the whole page.
 
 ## Download (version 1.1.1)
 
-Pick the package for your browser — each ZIP contains only the extension files plus a short `INSTALL.txt` for that browser:
+Two formats are provided per browser:
+
+- **Installable package** (`.crx` for Chromium browsers, `.xpi` for Firefox) — a signed, ready-to-load extension archive.
+- **Unpacked ZIP** (`.zip`) — the extension folder plus `INSTALL.txt`, for **Load unpacked** or uploading to a browser's extension store.
+
+All assets are on the [v1.1.1 Releases page](https://github.com/faroukserk/dark-page/releases/tag/v1.1.1). Older versions: [v1.1.0](https://github.com/faroukserk/dark-page/releases/tag/v1.1.0), [v1.0.0 ZIP](https://github.com/faroukserk/dark-page/blob/main/Dark-Page-v1.0.0.zip). Source code: [Download ZIP](https://github.com/faroukserk/dark-page/archive/refs/heads/main.zip).
+
+### Installable packages (v1.1.1)
+
+| Browser | Installable package | Format |
+| --- | --- | --- |
+| **Google Chrome** | [Dark-Page-v1.1.1-Chrome.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Chrome.crx) | Signed CRX3 |
+| **Microsoft Edge** | [Dark-Page-v1.1.1-Edge.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Edge.crx) | Signed CRX3 |
+| **Brave** | [Dark-Page-v1.1.1-Brave.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Brave.crx) | Signed CRX3 |
+| **Opera** | [Dark-Page-v1.1.1-Opera.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Opera.crx) | Signed CRX3 |
+| **Vivaldi** | [Dark-Page-v1.1.1-Vivaldi.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Vivaldi.crx) | Signed CRX3 |
+| **Mozilla Firefox** | [Dark-Page-v1.1.1-Firefox.xpi](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Firefox.xpi) | WebExtension XPI |
+
+### Unpacked / store-submission ZIPs (v1.1.1)
 
 | Browser | Download | Version |
 | --- | --- | --- |
@@ -21,27 +39,26 @@ Pick the package for your browser — each ZIP contains only the extension files
 | **Vivaldi** | [Dark-Page-v1.1.1-Vivaldi.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Vivaldi.zip) | 1.1.1 |
 | Any Chromium browser | [Dark-Page-v1.1.1.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1.zip) (universal) | 1.1.1 |
 
-All [v1.1.1 release notes and assets](https://github.com/faroukserk/dark-page/releases/tag/v1.1.1) are on the Releases page. Older versions: [v1.1.0](https://github.com/faroukserk/dark-page/releases/tag/v1.1.0), [v1.0.0 ZIP](https://github.com/faroukserk/dark-page/blob/main/Dark-Page-v1.0.0.zip). Source code: [Download ZIP](https://github.com/faroukserk/dark-page/archive/refs/heads/main.zip).
-
 Each ZIP contains an unpacked extension at its root (`manifest.json`, `background.js`, `icons/`, `src/`, `INSTALL.txt`). Extract it and load the extracted folder — do **not** load the `.zip` file itself or the repository root (which also contains tests and scripts).
 
 ---
 
 ## Browser support & installation
 
-Dark Page is a Manifest V3 extension built for Chromium browsers. It is not published in any browser store yet, so install it as an unpacked extension:
+Dark Page is a Manifest V3 extension. It is not published in any browser store yet, so install it as a sideloaded extension:
 
-| Browser | Minimum version | Download | Install steps |
+| Browser | Minimum version | Installable file | Recommended install steps |
 | --- | --- | --- | --- |
-| **Google Chrome** | 120+ | [Chrome ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Chrome.zip) | Extract, open `chrome://extensions`, enable **Developer mode** (top right), click **Load unpacked**, select the extracted folder. |
-| **Microsoft Edge** | 120+ | [Edge ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Edge.zip) | Extract, open `edge://extensions`, enable **Developer mode** (left sidebar), click **Load unpacked**, select the extracted folder. |
-| **Brave** | 1.60+ | [Brave ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Brave.zip) | Extract, open `brave://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
-| **Opera** | 106+ | [Opera ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Opera.zip) | Extract, open `opera://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
-| **Vivaldi** | 6.5+ | [Vivaldi ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Vivaldi.zip) | Extract, open `vivaldi://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
+| **Google Chrome** | 120+ | [Chrome CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Chrome.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Chrome.zip) | Chrome blocks drag-and-drop of non-Store `.crx` files for most users, so use the ZIP: extract, open `chrome://extensions`, enable **Developer mode** (top right), click **Load unpacked**, select the extracted folder. The `.crx` is for enterprise/policy deployment. |
+| **Microsoft Edge** | 120+ | [Edge CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Edge.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Edge.zip) | Open `edge://extensions`, enable **Developer mode** (left sidebar), and drag the `.crx` onto the page; or extract the ZIP and click **Load unpacked**. |
+| **Brave** | 1.60+ | [Brave CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Brave.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Brave.zip) | Extract the ZIP, open `brave://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. The `.crx` is available for policy/CRX-sideload setups. |
+| **Opera** | 106+ | [Opera CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Opera.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Opera.zip) | Extract the ZIP, open `opera://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
+| **Vivaldi** | 6.5+ | [Vivaldi CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Vivaldi.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Vivaldi.zip) | Extract the ZIP, open `vivaldi://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
+| **Mozilla Firefox** | 109+ | [Firefox XPI](https://github.com/faroukserk/dark-page/releases/download/v1.1.1/Dark-Page-v1.1.1-Firefox.xpi) | Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and pick the `.xpi`. The add-on stays until Firefox restarts; permanent installation requires AMO signing. |
 
-**Firefox:** Manifest V3 support differs and Firefox does not implement `match_origin_as_fallback`. The core color engine is browser-agnostic, but Firefox is not officially tested or supported. If you want Firefox support, open an issue.
+**Firefox caveat:** Firefox does not implement Chromium's `match_origin_as_fallback` manifest key, and Firefox builds are not yet covered by the automated E2E suite. The XPI is provided for testing; please report any Firefox-specific issues.
 
-After updating: click **Reload** on the extension card in your browser's extensions page, then refresh the affected tab.
+After updating: click **Reload** on the extension card in your browser's extensions page, then refresh the affected tab. To publish a store version, submit the matching `.zip` (Chrome Web Store, Edge Add-ons, etc.) or the signed `.xpi` (Firefox AMO).
 
 ---
 
@@ -180,7 +197,7 @@ The E2E harness launches headless Microsoft Edge (expected at `C:\Program Files 
 
 ### Package a release
 
-Copy the runtime files (`manifest.json`, `background.js`, `icons/`, `src/`) into a ZIP with those paths at the archive root, plus a browser-specific `INSTALL.txt` for each per-browser package. Do not include `tests/`, `scripts/`, `.workbuddy-ai/`, or the `.git/` directory.
+Copy the runtime files (`manifest.json`, `background.js`, `icons/`, `src/`) into a ZIP with those paths at the archive root, plus a browser-specific `INSTALL.txt` for each per-browser package. For `.crx` packages, sign the same runtime folder with a per-browser RSA key via `msedge.exe --pack-extension=<dir> --pack-extension-key=<pem>`; keep the `.pem` keys private (ignored by `.gitignore`) so future versions keep the same extension IDs. For Firefox, package the runtime files as `.xpi` with `browser_specific_settings.gecko.id` in `manifest.json`. Do not include `tests/`, `scripts/`, `.workbuddy-ai/`, `.keys/`, or the `.git/` directory.
 
 ---
 
