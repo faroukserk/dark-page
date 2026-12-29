@@ -360,6 +360,58 @@
     }
   }
 
+  // Hover probes force a style recalc from the content-script world. If the hovered element
+  // has a CSS background-image (in its base state or in a :hover/:focus rule), Chromium would
+  // fetch that image from the isolated world under a different CSP than the page's preload,
+  // logging "A preload ... cross-world-for-csp resource mismatch". Those elements keep their
+  // base mapping and are simply not hover-probed.
+  let hoverImageSelectors = null;
+  let hoverImageSelectorsAt = 0;
+
+  function collectHoverImageSelectors() {
+    const now = Date.now();
+    if (hoverImageSelectors && now - hoverImageSelectorsAt < 4000) return hoverImageSelectors;
+    const out = [];
+    const scanRules = (rules) => {
+      for (let i = 0; i < rules.length; i++) {
+        const rule = rules[i];
+        if (!rule) continue;
+        if (rule.cssRules && rule.cssRules.length) { scanRules(rule.cssRules); continue; }
+        if (!rule.selectorText || !rule.style) continue;
+        if (!/:(hover|focus-visible|focus-within|active)/.test(rule.selectorText)) continue;
+        const bgImg = rule.style.getPropertyValue("background-image") || rule.style.getPropertyValue("background") || "";
+        if (bgImg.indexOf("url(") === -1) continue;
+        out.push(rule.selectorText);
+      }
+    };
+    const sheets = document.styleSheets || [];
+    for (let i = 0; i < sheets.length; i++) {
+      try { if (sheets[i].cssRules) scanRules(sheets[i].cssRules); } catch (_) {}
+    }
+    hoverImageSelectors = out;
+    hoverImageSelectorsAt = now;
+    return out;
+  }
+
+  function hoverMayLoadImage(el, st) {
+    if (st && st.origBgImg && st.origBgImg.indexOf("url(") !== -1) return true;
+    if (st && st.appliedGrKind === "overlay") return true;
+    const sels = collectHoverImageSelectors();
+    if (!sels.length) return false;
+    for (let i = 0; i < sels.length; i++) {
+      const parts = sels[i].split(",");
+      for (let j = 0; j < parts.length; j++) {
+        const base = parts[j]
+          .replace(/::?(hover|focus-visible|focus-within|active|focus)\b/g, "")
+          .replace(/::(before|after)\b/g, "")
+          .trim();
+        if (!base) continue;
+        try { if (el.matches(base)) return true; } catch (_) {}
+      }
+    }
+    return false;
+  }
+
   function refreshHoverEl(el) {
     if (!el || !el.isConnected || state !== "active") return;
     const st = stateMap.get(el);
@@ -372,6 +424,7 @@
       hoveredSet.delete(el);
       return;
     }
+    if (hoverMayLoadImage(el, st)) return;
     probeInteraction(el, st);
   }
 
@@ -394,15 +447,24 @@
       }
     }
 
+    // If the hovered element itself may resolve a background image in its :hover state,
+    // skip probing this event entirely to avoid isolated-world image fetches.
+    const targetSt = stateMap.get(target);
+    if (hoverMayLoadImage(target, targetSt || null)) return;
+
     let cur = target;
     let found = 0;
     for (let i = 0; i < 6 && cur && cur.nodeType === 1; i++) {
+      // Never hover-probe document roots: they are inherited-style ancestors, and touching
+      // them forces a subtree-wide style recalc that can resolve :hover background images
+      // from the content-script world (Chromium cross-world preload mismatch warnings).
+      if (cur === document.documentElement || cur === document.body) break;
       const st = stateMap.get(cur);
       if (st && st.inlineWritten && (st.inlineWritten["background-color"] !== undefined || st.inlineWritten.color !== undefined)) {
         hoveredSet.add(cur);
         refreshHoverEl(cur);
         found++;
-        if (found >= 2) break;
+        if (found >= 1) break;
       }
       cur = cur.parentElement || (cur.parentNode && cur.parentNode.host) || null;
     }
@@ -524,7 +586,7 @@
         siteBg = getComputedStyle(el).backgroundColor;
       } finally {
         el.style.setProperty("background-color", cur, prio);
-        st.expectedCssText = el.style.cssText;
+        rememberInline(el, st);
       }
       return siteBg;
     }
@@ -1748,7 +1810,7 @@
     const countAttrs = (sel) => { try { return document.querySelectorAll(sel).length; } catch (_) { return 0; } };
     return {
       generatedAt: new Date().toISOString(),
-      extensionVersion: "1.1.1",
+      extensionVersion: "1.1.2",
       url: location.href,
       hostname: hostKey,
       viewport: { width: vw, height: vh },

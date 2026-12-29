@@ -29,6 +29,10 @@ const HERO_SVG = encodeURIComponent(
 const TEXTURE_SVG = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="#fef3c7"/><path d="M0 0 L24 24" stroke="#fde68a" stroke-width="4"/></svg>`
 );
+const PNG_1PX = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64"
+);
 
 const PAGES = {
   "/light.html": `<!doctype html><html><head><meta charset="utf-8"><title>Light Fixture</title>
@@ -173,6 +177,23 @@ const PAGES = {
   "/csp.css": `html, body { margin:0; background:#ffffff; color:#111111; font-family:sans-serif; }
     .csp-card { background:#fff7ed; color:#222222; padding:20px; margin:12px; }`,
 
+  "/preload-hover.html": `<!doctype html><html><head><meta charset="utf-8"><title>Preload Hover Fixture</title>
+    <link rel="preload" as="image" href="/hero.png" />
+    <link rel="preload" as="image" href="/hover.png" />
+    <style>
+      html, body { margin:0; background:#ffffff; color:#111111; font-family:sans-serif; }
+      .wrap { padding:20px; }
+      #preloadCard { width:260px; height:120px; background-color:#f3f4f6; background-image:url("/hero.png"); background-size:cover; border:1px solid #e5e7eb; }
+      #preloadCard:hover { background-color:#2563eb; color:#ffffff; background-image:url("/hover.png"); }
+      #plainHoverBtn { margin-top:14px; padding:12px 18px; border:0; background-color:#eeeeee; color:#111111; font-size:15px; }
+      #plainHoverBtn:hover { background-color:#2563eb; color:#ffffff; }
+    </style></head><body>
+      <div class="wrap">
+        <div id="preloadCard">Hover card with preloaded background</div>
+        <button id="plainHoverBtn">Plain hover button</button>
+      </div>
+    </body></html>`,
+
   "/player.html": `<!doctype html><html><head><meta charset="utf-8"><title>Player Bar Fixture</title>
     <style>
       html, body { margin:0; background:#0f0f0f; color:#eeeeee; font-family:sans-serif; }
@@ -202,6 +223,11 @@ const HEADERS = {
 
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, "http://127.0.0.1").pathname;
+  if (pathname === "/hero.png" || pathname === "/hover.png") {
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
+    res.end(PNG_1PX);
+    return;
+  }
   if (PAGES[pathname] || HEADERS[pathname]) {
     const type = pathname.endsWith(".css") ? "text/css; charset=utf-8" : "text/html; charset=utf-8";
     res.writeHead(200, {
@@ -908,6 +934,39 @@ try {
     for (const s of r) assert(s.lum < 0.1, "hovered player bar flickered bright: " + s.bg);
   });
   await closePage(player);
+
+  /* 5e. Hover probe must not trigger cross-world preload mismatch warnings */
+  await resetSettings();
+  const preload = await openPage(baseUrl + "/preload-hover.html");
+  await waitForStatus(preload.tabId, `(s) => s.state === 'active'`, 8000, "preload page active");
+  await preload.client.eval(HELPERS_SRC);
+  const consoleWarnings = [];
+  await preload.client.send("Log.enable");
+  preload.client.on("Log.entryAdded", (e) => {
+    if (/cross-world-for-csp|preload/i.test(e.entry.text || "")) consoleWarnings.push(e.entry.text);
+  });
+  await preload.client.send("Page.bringToFront");
+  await sleep(150);
+
+  await check("Hover probe on image-backed elements emits no cross-world preload warnings", async () => {
+    const cardRect = await preload.client.eval(`document.getElementById('preloadCard').getBoundingClientRect().toJSON()`);
+    await preload.client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cardRect.x + 40, y: cardRect.y + 40 });
+    await sleep(450);
+    const btnRect = await preload.client.eval(`document.getElementById('plainHoverBtn').getBoundingClientRect().toJSON()`);
+    await preload.client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: btnRect.x + 30, y: btnRect.y + 15 });
+    await sleep(450);
+    const hover = await preload.client.eval(`({
+      isHover: document.getElementById('plainHoverBtn').matches(':hover'),
+      bg: getComputedStyle(document.getElementById('plainHoverBtn')).backgroundColor,
+      hue: window.__t.hue(window.__t.parse(getComputedStyle(document.getElementById('plainHoverBtn')).backgroundColor))
+    })`);
+    await preload.client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
+    await sleep(300);
+    assert(consoleWarnings.length === 0, "cross-world preload warning emitted: " + JSON.stringify(consoleWarnings));
+    assert(hover.isHover, "plain button was not hovered");
+    assert(hover.hue > 195 && hover.hue < 245, "plain hover button should still show darkened blue hover, hue=" + hover.hue);
+  });
+  await closePage(preload);
 
   /* 6. Popup UI: real chrome.storage + messaging to live test tab, plus screenshot */
   await resetSettings({ sites: { [normHost]: "auto" } });
