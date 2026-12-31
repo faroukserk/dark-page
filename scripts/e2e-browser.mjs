@@ -195,6 +195,28 @@ const PAGES = {
       </div>
     </body></html>`,
 
+  "/oklch.html": `<!doctype html><html><head><meta charset="utf-8"><title>OKLCH Site Fixture</title>
+    <style>
+      :root {
+        --color-paper: oklch(97.5% 0.015 96);
+        --color-paper-3: oklch(89% 0.04 96);
+        --color-ink: oklch(26% 0.012 96);
+        --color-accent: oklch(90.2% 0.173 96.7);
+        --color-accent-ink: oklch(24% 0.012 96);
+      }
+      html, body { margin:0; background:var(--color-paper); color:var(--color-ink); font-family:sans-serif; }
+      .nav { background:var(--color-paper-3); padding:14px; }
+      .hero { padding:24px; }
+      h1 { font-size:34px; margin:8px 0; }
+      .btn { display:inline-block; background:var(--color-accent); color:var(--color-accent-ink); padding:10px 16px; font-weight:700; }
+      .grad { margin-top:20px; padding:20px; background:linear-gradient(oklch(97.5% 0.015 96), oklch(90.2% 0.173 96.7)); }
+    </style></head><body>
+      <nav class="nav"><span>Navigation</span></nav>
+      <main class="hero"><h1>Fast, up to date and rolling</h1><p>Readable paragraph text on warm oklch paper.</p>
+      <a class="btn" href="#x">Download</a>
+      <div class="grad">Gradient surface</div></main>
+    </body></html>`,
+
   "/player.html": `<!doctype html><html><head><meta charset="utf-8"><title>Player Bar Fixture</title>
     <style>
       html, body { margin:0; background:#0f0f0f; color:#eeeeee; font-family:sans-serif; }
@@ -977,6 +999,52 @@ try {
     assert(hover.hue > 195 && hover.hue < 245, "plain hover button should still show darkened blue hover, hue=" + hover.hue);
   });
   await closePage(preload);
+
+  /* 5f. CSS Color 4 (oklch) sites: backgrounds darken, text stays legible, accents keep hue */
+  await resetSettings();
+  const oklch = await openPage(baseUrl + "/oklch.html");
+  await waitForStatus(oklch.tabId, `(s) => s.state === 'active'`, 8000, "oklch page active");
+  await oklch.client.eval(HELPERS_SRC);
+  await sleep(250);
+
+  await check("OKLCH (CSS Color 4) site darkens cleanly with readable text and preserved accent hue", async () => {
+    const status = await getStatus(oklch.tabId);
+    assert(status && status.stats.bgDarkened >= 4, "oklch backgrounds were not darkened: " + JSON.stringify(status && status.stats));
+    assert(status.stats.textAdjusted >= 3, "oklch dark ink was not lifted: " + JSON.stringify(status.stats));
+    assert(
+      status.nativeInfo.darkRatio === 0 &&
+      status.nativeInfo.htmlLum > 0.85 && status.nativeInfo.htmlLum < 0.97 &&
+      status.nativeInfo.textLum > 0.005 && status.nativeInfo.textLum < 0.05,
+      "oklch native sampling did not parse underlying colors: " + JSON.stringify(status.nativeInfo)
+    );
+    const out = await oklch.client.eval(`(() => {
+      const t = window.__t;
+      const h1 = document.querySelector('h1');
+      const p = document.querySelector('p');
+      const btn = document.querySelector('.btn');
+      const bg = t.parse(getComputedStyle(document.documentElement).backgroundColor);
+      const h1Fg = t.parse(getComputedStyle(h1).color);
+      const pFg = t.parse(getComputedStyle(p).color);
+      const btnBg = t.parse(getComputedStyle(btn).backgroundColor);
+      const btnFg = t.parse(getComputedStyle(btn).color);
+      return {
+        htmlBg: getComputedStyle(document.documentElement).backgroundColor,
+        htmlLum: t.lum(bg), htmlHue: t.hue(bg),
+        h1Contrast: t.contrast(h1Fg, bg), pContrast: t.contrast(pFg, bg),
+        btnBg: getComputedStyle(btn).backgroundColor,
+        btnLum: t.lum(btnBg), btnHue: t.hue(btnBg),
+        btnContrast: t.contrast(btnFg, btnBg),
+        grad: getComputedStyle(document.querySelector('.grad')).backgroundImage
+      };
+    })()`);
+    assert(out.htmlLum < 0.08, "oklch paper still bright: " + out.htmlBg);
+    assert(out.htmlHue > 200 && out.htmlHue < 250, "near-white oklch paper should map to graphite theme hue, got " + out.htmlHue);
+    assert(out.h1Contrast >= 4.5 && out.pContrast >= 4.5, "text contrast too low: h1=" + out.h1Contrast + " p=" + out.pContrast);
+    assert(out.btnLum < 0.2 && out.btnHue > 30 && out.btnHue < 70, "accent yellow should darken to deep amber, got " + out.btnBg + " hue=" + out.btnHue);
+    assert(out.btnContrast >= 4.5, "button text contrast too low: " + out.btnContrast);
+    assert(out.grad.indexOf("oklch(97.5%") === -1, "oklch gradient stops were not darkened: " + out.grad);
+  });
+  await closePage(oklch);
 
   /* 6. Popup UI: real chrome.storage + messaging to live test tab, plus screenshot */
   await resetSettings({ sites: { [normHost]: "auto" } });

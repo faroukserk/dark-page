@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dark Page — Settings</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-brand">
+        <img src="../icons/icon128.png" alt="" width="52" height="52" class="hero-icon" />
+        <div>
+          <h1>Dark Page</h1>
+          <p class="tagline">Smart dark mode that respects sites, text, and every pixel of your images.</p>
+        </div>
+      </div>
+      <div class="hero-support">
+        <a href="https://ko-fi.com/faroukserkini" target="_blank" rel="noopener" class="kofi-link">Support on Ko-fi</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left column -->
+      <div class="col">
+        <section class="panel">
+          <h2>Global behavior</h2>
+          <div class="row between">
+            <div>
+              <div class="row-title">Enable Dark Page</div>
+              <div class="row-desc">Master switch for all websites.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="globalEnabled" />
+              <span class="track"><span class="thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row-label">Default mode for unlisted sites</div>
+          <div class="segmented wide" id="defaultModeGroup">
+            <button type="button" data-mode="auto">Auto (Smart)</button>
+            <button type="button" data-mode="on">Force dark</button>
+            <button type="button" data-mode="off">Off</button>
+          </div>
+          <p class="hint">Auto is recommended: Dark Page darkens light and colored sites, but steps aside when a site already has its own dark theme. It also switches automatically when you toggle a site's built-in theme.</p>
+        </section>
+
+        <section class="panel">
+          <h2>Appearance</h2>
+          <div class="row-label">Surface tone for neutral backgrounds</div>
+          <div class="preset-grid" id="presetGrid">
+            <button type="button" class="preset-card" data-theme="graphite">
+              <span class="preset-preview" style="background: linear-gradient(135deg, #161920 50%, #1e222b 50%)"></span>
+              <span class="preset-name">Graphite</span>
+            </button>
+            <button type="button" class="preset-card" data-theme="oled">
+              <span class="preset-preview" style="background: linear-gradient(135deg, #050506 50%, #101013 50%)"></span>
+              <span class="preset-name">OLED Black</span>
+            </button>
+            <button type="button" class="preset-card" data-theme="midnight">
+              <span class="preset-preview" style="background: linear-gradient(135deg, #0e1a2b 50%, #16263e 50%)"></span>
+              <span class="preset-name">Midnight Blue</span>
+            </button>
+            <button type="button" class="preset-card" data-theme="warm">
+              <span class="preset-preview" style="background: linear-gradient(135deg, #1d1814 50%, #2a221c 50%)"></span>
+              <span class="preset-name">Warm Sepia</span>
+            </button>
+          </div>
+
+          <div class="slider-block">
+            <div class="row between">
+              <label for="darkness" class="row-title">Darkness</label>
+              <span id="darknessValue" class="accent-val">65%</span>
+            </div>
+            <input type="range" id="darkness" min="0" max="100" step="1" />
+            <div class="scale"><span>Soft dim</span><span>Deep black</span></div>
+          </div>
+          <p class="hint">Colored backgrounds always keep their hue (a yellow banner becomes deep amber, blue becomes deep navy). Only the darkness of surfaces changes here.</p>
+        </section>
+
+        <section class="panel">
+          <h2>Smart protection</h2>
+          <div class="row between">
+            <div class="grow">
+              <div class="row-title">Smart text contrast guard</div>
+              <div class="row-desc">Lift only text that becomes unreadable on dark backgrounds. Headings stay brighter than body text, and blue links stay blue (never inverted to orange). Turn OFF to never modify any text color at all.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="textGuard" />
+              <span class="track"><span class="thumb"></span></span>
+            </label>
+          </div>
+          <div class="divider"></div>
+          <div class="row between">
+            <div class="grow">
+              <div class="row-title">Dark icon rescue</div>
+              <div class="row-desc">Brighten solid near-black inline SVG icons when they lose contrast against darkened surfaces.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="iconGuard" />
+              <span class="track"><span class="thumb"></span></span>
+            </label>
+          </div>
+          <div class="divider"></div>
+          <div class="row between align-center">
+            <div class="grow">
+              <div class="row-title">Page background textures</div>
+              <div class="row-desc">Dim decorative CSS <code>url(...)</code> backgrounds on the page canvas (html/body) and repeating patterns with a dark overlay gradient — no filters, never content photos. Use <strong>Strong</strong> if a site still shows bright decorative CSS backgrounds (e.g. card background images).</div>
+            </div>
+            <select id="backgroundImages" class="compact-select" aria-label="Background texture darkening">
+              <option value="smart">Smart</option>
+              <option value="strong">Strong</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="info-box">
+            <strong>Why your images never turn dark:</strong> extensions that use <code>filter: invert(1)</code> invert the entire page — including photos, avatars and logos — and rely on filter hacks to undo it (which user scripts break). Dark Page uses <strong>zero filters</strong>: it recolors backgrounds directly by their color values and never touches <code>&lt;img&gt;</code>, <code>&lt;video&gt;</code> or <code>&lt;canvas&gt;</code> elements.
+          </div>
+        </section>
+      </div>
+
+      <!-- Right column -->
+      <div class="col">
+        <section class="panel">
+          <div class="row between align-center">
+            <h2 class="no-margin">Website rules</h2>
+            <span id="ruleCount" class="count-pill">0 sites</span>
+          </div>
+          <p class="hint top-hint">Per-site rules override the default mode. Rules on a parent domain (like <code>example.com</code>) also apply to its subdomains.</p>
+
+          <form id="addSiteForm" class="add-form">
+            <input type="text" id="newSiteDomain" placeholder="example.com" autocomplete="off" spellcheck="false" required />
+            <select id="newSiteMode">
+              <option value="auto">Auto</option>
+              <option value="on">Force</option>
+              <option value="off">Off</option>
+            </select>
+            <button type="submit" class="btn primary">Add</button>
+          </form>
+          <div id="addSiteError" class="form-error" hidden></div>
+
+          <input type="search" id="siteSearch" class="search-input" placeholder="Filter sites…" />
+
+          <div id="sitesList" class="sites-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Backup &amp; reset</h2>
+          <div class="backup-actions">
+            <button type="button" id="exportBtn" class="btn secondary">Export settings (.json)</button>
+            <label class="btn secondary file-btn">
+              Import settings
+              <input type="file" id="importInput" accept="application/json,.json" hidden />
+            </label>
+            <button type="button" id="resetBtn" class="btn danger-outline">Reset to defaults</button>
+          </div>
+          <p class="hint">Keyboard shortcuts can be customized in <code>chrome://extensions/shortcuts</code> (Edge: <code>edge://extensions/shortcuts</code>). Default: <strong>Alt+Shift+D</strong> toggle site, <strong>Alt+Shift+F</strong> force dark.</p>
+          <p class="support-note">Made by Farouk Serkini · <a href="https://ko-fi.com/faroukserkini" target="_blank" rel="noopener">ko-fi.com/faroukserkini</a></p>
+        </section>
+
+        <section class="panel">
+          <h2>Troubleshooting</h2>
+          <p class="hint top-hint">If a site still has bright areas, switch to that tab and copy its diagnostic report. It lists the exact elements still bright, their computed colors, background images, and Dark Page's state.</p>
+          <div class="backup-actions">
+            <button type="button" id="diagBtn" class="btn secondary">Copy diagnostics for active tab</button>
+          </div>
+          <p id="diagStatus" class="hint" hidden></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="core.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

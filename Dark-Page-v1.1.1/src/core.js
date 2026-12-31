@@ -162,10 +162,152 @@
 
   function parseAlpha(raw) {
     if (raw == null) return 1;
-    const s = String(raw).trim();
-    if (!s) return 1;
-    if (s.endsWith("%")) return clamp(parseFloat(s) / 100, 0, 1);
-    return clamp(parseFloat(s), 0, 1);
+    const s = String(raw).trim().toLowerCase();
+    if (!s || s === "none") return 1;
+    const v = parseFloat(s);
+    if (!isFinite(v)) return 1;
+    return clamp(s.endsWith("%") ? v / 100 : v, 0, 1);
+  }
+
+  // CSS Color 4 numeric component: percentages scale by pctScale (e.g. OKLCH
+  // chroma 100% === 0.4, CIE Lab a/b 100% === 125); "none" acts as 0.
+  function parseCssNumber(raw, pctScale, fallback) {
+    const s = String(raw == null ? "" : raw).trim().toLowerCase();
+    if (!s || s === "none") return fallback == null ? 0 : fallback;
+    const v = parseFloat(s);
+    if (!isFinite(v)) return fallback == null ? 0 : fallback;
+    return s.endsWith("%") ? (v / 100) * pctScale : v;
+  }
+
+  function splitTopLevel(str, sep) {
+    const out = [];
+    let depth = 0;
+    let cur = "";
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      if (ch === sep && depth === 0) {
+        out.push(cur.trim());
+        cur = "";
+      } else cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+
+  function gammaToSrgb(v) {
+    const c = clamp(v, 0, 1);
+    return (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055) * 255;
+  }
+
+  function srgbToLinearUnit(c255) {
+    const v = clamp(c255 / 255, 0, 1);
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  function xyzD65ToRgb(x, y, z) {
+    return {
+      r: gammaToSrgb(3.2409699419045226 * x - 1.537383177570094 * y - 0.4986107602930034 * z),
+      g: gammaToSrgb(-0.9692436362808796 * x + 1.8759675015077202 * y + 0.04155505740717559 * z),
+      b: gammaToSrgb(0.05563007969699366 * x - 0.20397695888897652 * y + 1.0569715142428786 * z)
+    };
+  }
+
+  function d50ToD65(x, y, z) {
+    return {
+      x: 1.0479298208405488 * x + 0.022946793341019088 * y - 0.05019222954313557 * z,
+      y: 0.029627815688159344 * x + 0.990434484573249 * y - 0.01707382502938514 * z,
+      z: -0.009243058152591178 * x + 0.015055144896577895 * y + 0.7518742899580008 * z
+    };
+  }
+
+  // Bjorn Ottosson's OKLab -> linear sRGB matrices.
+  function oklabToRgb(L, a, b) {
+    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+    const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+    const l = l_ * l_ * l_;
+    const m = m_ * m_ * m_;
+    const s = s_ * s_ * s_;
+    return {
+      r: gammaToSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+      g: gammaToSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+      b: gammaToSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)
+    };
+  }
+
+  // Linear sRGB -> OKLab (used for perceptual chroma / neutral detection).
+  function rgbToOklab(c) {
+    const r = srgbToLinearUnit(c.r);
+    const g = srgbToLinearUnit(c.g);
+    const b = srgbToLinearUnit(c.b);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return {
+      L: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      a: 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      b: 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+    };
+  }
+
+  // CIE Lab (D50) -> XYZ D50 -> XYZ D65 -> linear sRGB.
+  function labToRgb(L, a, b) {
+    const fx = (L + 16) / 116 + a / 500;
+    const fy = (L + 16) / 116;
+    const fz = (L + 16) / 116 - b / 200;
+    const inv = (t) => {
+      const t3 = t * t * t;
+      return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787;
+    };
+    const d = d50ToD65(0.95047 * inv(fx), inv(fy), 1.08883 * inv(fz));
+    return xyzD65ToRgb(d.x, d.y, d.z);
+  }
+
+  function colorSpaceToRgb(space, v) {
+    const r = v[0], g = v[1], b = v[2];
+    if (space === "srgb") {
+      return { r: clamp(r, 0, 1) * 255, g: clamp(g, 0, 1) * 255, b: clamp(b, 0, 1) * 255 };
+    }
+    if (space === "srgb-linear") {
+      return { r: gammaToSrgb(r), g: gammaToSrgb(g), b: gammaToSrgb(b) };
+    }
+    if (space === "xyz" || space === "xyz-d65") return xyzD65ToRgb(r, g, b);
+    if (space === "xyz-d50") {
+      const d = d50ToD65(r, g, b);
+      return xyzD65ToRgb(d.x, d.y, d.z);
+    }
+    if (space === "display-p3") {
+      return xyzD65ToRgb(
+        0.4865709486482162 * r + 0.26566769316909306 * g + 0.1982172852343625 * b,
+        0.2289745640697488 * r + 0.6917385218365064 * g + 0.079286914093745 * b,
+        0.04511338185890264 * g + 1.043944368900976 * b
+      );
+    }
+    if (space === "a98-rgb") {
+      return xyzD65ToRgb(
+        0.5766690429101305 * r + 0.1855582379065463 * g + 0.1882286462349947 * b,
+        0.297344975250536 * r + 0.6273635662554661 * g + 0.0752914584939979 * b,
+        0.0270313613864123 * r + 0.0706888525358272 * g + 0.9913375368376388 * b
+      );
+    }
+    if (space === "rec2020") {
+      return xyzD65ToRgb(
+        0.6369580483012914 * r + 0.1446169035862083 * g + 0.1688809751641721 * b,
+        0.2627002120112671 * r + 0.6779980715188708 * g + 0.059301716469862 * b,
+        0.0280726930490874 * g + 1.060985057710791 * b
+      );
+    }
+    if (space === "prophoto-rgb") {
+      const d = d50ToD65(
+        0.7977604896723027 * r + 0.1351758371416799 * g + 0.0314003553443306 * b,
+        0.2880049576677344 * r + 0.711374991999518 * g + 0.0000000523322946 * b,
+        0.8251883054462334 * b
+      );
+      return xyzD65ToRgb(d.x, d.y, d.z);
+    }
+    return null;
   }
 
   function splitArgs(body) {
@@ -269,19 +411,103 @@
       return { r: rgb.r, g: rgb.g, b: rgb.b, a: p.length > 3 ? parseAlpha(p[3]) : 1 };
     }
 
-    if (s.startsWith("color(srgb")) {
-      const open = s.indexOf("(");
-      const close = s.lastIndexOf(")");
-      if (open < 0 || close < open) return null;
-      const p = splitArgs(s.slice(open + 1, close).replace(/^srgb/i, ""));
+    const open = s.indexOf("(");
+    const close = s.lastIndexOf(")");
+    if (open < 0 || close < open) return null;
+    const fn = s.slice(0, open).trim();
+    const body = s.slice(open + 1, close).trim();
+
+    if (fn === "oklch") {
+      const p = splitArgs(body);
       if (p.length < 3) return null;
+      const L = clamp(parseCssNumber(p[0], 1, 0), 0, 1);
+      const C = clamp(parseCssNumber(p[1], 0.4, 0), 0, 0.5);
+      const rad = (parseHue(p[2]) * Math.PI) / 180;
+      const rgb = oklabToRgb(L, C * Math.cos(rad), C * Math.sin(rad));
+      return { r: rgb.r, g: rgb.g, b: rgb.b, a: p.length > 3 ? parseAlpha(p[3]) : 1 };
+    }
+
+    if (fn === "oklab") {
+      const p = splitArgs(body);
+      if (p.length < 3) return null;
+      const L = clamp(parseCssNumber(p[0], 1, 0), 0, 1);
+      const a = parseCssNumber(p[1], 0.4, 0);
+      const b = parseCssNumber(p[2], 0.4, 0);
+      const rgb = oklabToRgb(L, a, b);
+      return { r: rgb.r, g: rgb.g, b: rgb.b, a: p.length > 3 ? parseAlpha(p[3]) : 1 };
+    }
+
+    if (fn === "lch") {
+      const p = splitArgs(body);
+      if (p.length < 3) return null;
+      const L = clamp(parseCssNumber(p[0], 100, 0), 0, 100);
+      const C = clamp(parseCssNumber(p[1], 125, 0), 0, 150);
+      const rad = (parseHue(p[2]) * Math.PI) / 180;
+      const rgb = labToRgb(L, C * Math.cos(rad), C * Math.sin(rad));
+      return { r: rgb.r, g: rgb.g, b: rgb.b, a: p.length > 3 ? parseAlpha(p[3]) : 1 };
+    }
+
+    if (fn === "lab") {
+      const p = splitArgs(body);
+      if (p.length < 3) return null;
+      const L = clamp(parseCssNumber(p[0], 100, 0), 0, 100);
+      const a = parseCssNumber(p[1], 125, 0);
+      const b = parseCssNumber(p[2], 125, 0);
+      const rgb = labToRgb(L, a, b);
+      return { r: rgb.r, g: rgb.g, b: rgb.b, a: p.length > 3 ? parseAlpha(p[3]) : 1 };
+    }
+
+    if (fn === "color") {
+      const head = body.split(/\s+/);
+      const space = (head.shift() || "").toLowerCase();
+      const slash = body.slice(space.length).trim().split("/");
+      const comps = slash[0].trim().split(/\s+/).filter(Boolean);
+      if (comps.length < 3) return null;
+      const rgb = colorSpaceToRgb(space, [
+        parseCssNumber(comps[0], 1, 0),
+        parseCssNumber(comps[1], 1, 0),
+        parseCssNumber(comps[2], 1, 0)
+      ]);
+      if (!rgb) return null;
       return {
-        r: parsePercentOrNumber(p[0], 1) * 255,
-        g: parsePercentOrNumber(p[1], 1) * 255,
-        b: parsePercentOrNumber(p[2], 1) * 255,
-        a: p.length > 3 ? parseAlpha(p[3]) : 1
+        r: rgb.r,
+        g: rgb.g,
+        b: rgb.b,
+        a: slash.length > 1 ? parseAlpha(slash.slice(1).join("/")) : 1
       };
     }
+
+    if (fn === "color-mix") {
+      const parts = splitTopLevel(body, ",");
+      if (parts.length < 3) return null;
+      const stop = (text) => {
+        const m = text.match(/^(.*?)\s+([\d.]+%?)\s*$/);
+        if (m) return { c: parseColor(m[1].trim()), p: parseAlpha(m[2]) };
+        return { c: parseColor(text.trim()), p: 1 };
+      };
+      const a = stop(parts[1]);
+      const b = stop(parts[2]);
+      if (!a.c || !b.c) return null;
+      let wa = a.p, wb = b.p;
+      if (wa === 1 && wb === 1) wa = wb = 0.5;
+      else {
+        const sum = wa + wb;
+        if (sum <= 0) return null;
+        wa /= sum;
+        wb /= sum;
+      }
+      const mix = (k) =>
+        gammaToSrgb(
+          srgbToLinearUnit(a.c[k]) * wa + srgbToLinearUnit(b.c[k]) * wb
+        );
+      return {
+        r: mix("r"),
+        g: mix("g"),
+        b: mix("b"),
+        a: clamp(a.c.a * wa + b.c.a * wb, 0, 1)
+      };
+    }
+
     return null;
   }
 
@@ -404,9 +630,15 @@
     const d = clamp(Number(settings && settings.darkness != null ? settings.darkness : 65), 0, 100);
     const baseL = preset.baseL + ((100 - d) / 100) * 0.105;
     const hsl = rgbToHsl(color);
+    const lab = rgbToOklab(color);
+    const chroma = Math.sqrt(lab.a * lab.a + lab.b * lab.b);
+    // HSL saturation exaggerates tint on very light colors (e.g. oklch paper
+    // with 0.015 chroma can read as 0.57 HSL saturation). Use perceptual OKLab
+    // chroma so near-white tinted paper maps to the chosen neutral theme.
+    const isNeutral = hsl.s < 0.14 || chroma < 0.045;
 
     // Neutral or near-neutral surface
-    if (hsl.s < 0.14) {
+    if (isNeutral) {
       const elevSpan = 0.052 + ((100 - d) / 100) * 0.045;
       const norm = clamp((1 - hsl.l) / Math.max(0.2, 1 - baseL - 0.06), 0, 1);
       const outL = clamp(baseL + Math.pow(norm, 0.7) * elevSpan, 0.012, 0.28);
@@ -423,7 +655,7 @@
   }
 
   const GRADIENT_TOKEN_RE =
-    /(#[0-9a-fA-F]{3,8}\b|rgba?\([^()]*\)|hsla?\([^()]*\)|color\(srgb[^()]*\)|\b(?:transparent|black|white|silver|gray|grey|maroon|red|purple|fuchsia|green|lime|olive|yellow|navy|blue|teal|aqua|orange|gold|pink|brown|rebeccapurple|whitesmoke|gainsboro|lightgray|lightgrey|darkgray|darkgrey|dimgray|crimson|salmon|skyblue|lightblue|navy|midnightblue|indigo|violet|beige|ivory|linen|lavender|plum|wheat|tan|khaki|coral|tomato|orange)\b)/gi;
+    /(#[0-9a-fA-F]{3,8}\b|rgba?\([^()]*\)|hsla?\([^()]*\)|oklch\([^()]*\)|oklab\([^()]*\)|lch\([^()]*\)|lab\([^()]*\)|color\([^()]*\)|color-mix\([^()]*\)|\b(?:transparent|black|white|silver|gray|grey|maroon|red|purple|fuchsia|green|lime|olive|yellow|navy|blue|teal|aqua|orange|gold|pink|brown|rebeccapurple|whitesmoke|gainsboro|lightgray|lightgrey|darkgray|darkgrey|dimgray|crimson|salmon|skyblue|lightblue|navy|midnightblue|indigo|violet|beige|ivory|linen|lavender|plum|wheat|tan|khaki|coral|tomato|orange)\b)/gi;
 
   function hasUrlImage(cssImage) {
     return typeof cssImage === "string" && cssImage.indexOf("url(") !== -1;
@@ -589,6 +821,11 @@
     } else if (colorSchemeDark && darkRatio >= 0.6 && textLum > 0.42) {
       isNativeDark = true;
       reason = "color-scheme-dark";
+    } else if (darkRatio >= 0.9 && solidTotal >= 20) {
+      // Full-viewport dark app shell (e.g. Vuetify/Wiki.js) where html/body stay
+      // light and text color lives on .v-application rather than body.
+      isNativeDark = true;
+      reason = "uniform-dark-viewport";
     } else if (darkRatio > 0.25) {
       reason = "mixed-or-partial-dark";
     }

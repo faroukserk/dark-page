@@ -157,3 +157,62 @@ test("site mode resolution honors host, parent domain and global default", () =>
   assert.equal(C.effectiveSiteMode(settings, "news.ycombinator.com"), "on");
   assert.equal(C.effectiveSiteMode(settings, "other.org"), "auto");
 });
+
+test("CSS Color 4 functions parse oklch/oklab/lch/lab/color()/color-mix() accurately", () => {
+  const near = (a, b, tol) => Math.abs(a - b) <= tol;
+  const paper = C.parseColor("oklch(0.975 0.015 96)");
+  assert.ok(paper, "oklch parsed");
+  assert.ok(near(paper.r, 250, 3) && near(paper.g, 247, 3) && near(paper.b, 236, 3), "oklch paper ~ #faf7ec");
+
+  const ink = C.parseColor("oklch(0.26 0.012 96)");
+  assert.ok(ink && near(ink.r, 38, 3) && near(ink.g, 36, 3) && near(ink.b, 30, 3), "oklch ink ~ #26241e");
+
+  const yellow = C.parseColor("oklch(90.2% 0.173 96.7)");
+  assert.ok(yellow && near(yellow.r, 255, 3) && near(yellow.g, 222, 3) && near(yellow.b, 54, 4), "oklch yellow ~ #ffde34");
+
+  const translucent = C.parseColor("oklch(18% .015 96/.78)");
+  assert.ok(translucent && near(translucent.a, 0.78, 0.01), "oklch alpha parsed without spaces");
+
+  assert.ok(near(C.luminance(C.parseColor("oklab(0.975 0.002 0.015)")), C.luminance(paper), 0.02), "oklab parsed");
+  assert.ok(near(C.luminance(C.parseColor("lch(97.5% 2 96)")), C.luminance(paper), 0.02), "lch parsed");
+  assert.ok(near(C.luminance(C.parseColor("lab(97.5% 0.5 2)")), C.luminance(paper), 0.02), "lab parsed");
+  assert.ok(near(C.parseColor("color(srgb 1 0 0 / 0.5)").r, 255, 1), "color(srgb) parsed");
+  assert.equal(C.parseColor("color(srgb 1 0 0 / 0.5)").a, 0.5, "color(srgb) alpha");
+  assert.ok(near(C.parseColor("color(display-p3 1 0 0)").r, 255, 3), "color(display-p3) parsed");
+  assert.ok(near(C.parseColor("color(xyz-d50 0.5 0.5 0.5)").r, 200, 40), "color(xyz-d50) parsed");
+  const mix = C.parseColor("color-mix(in oklab, oklch(0.975 0.015 96) 80%, oklch(0.902 0.173 96.7) 20%)");
+  assert.ok(mix && C.luminance(mix) > 0.7 && C.luminance(mix) < 0.95, "color-mix parsed");
+});
+
+test("oklch near-white paper maps to neutral dark theme while accent yellow keeps its hue", () => {
+  const paper = C.parseColor("oklch(0.975 0.015 96)");
+  const ink = C.parseColor("oklch(0.26 0.012 96)");
+  const yellow = C.parseColor("oklch(90.2% 0.173 96.7)");
+  const mappedPaper = C.mapBackgroundColor(paper, S);
+  const mappedYellow = C.mapBackgroundColor(yellow, S);
+  assert.ok(mappedPaper && C.luminance(mappedPaper) < 0.05, "paper darkened");
+  const ph = C.rgbToHsl(mappedPaper).h;
+  assert.ok(Math.abs(ph - C.getPreset(S).h) <= 20, "near-white paper uses theme hue, not a warm tint: " + ph);
+  assert.ok(mappedYellow && C.rgbToHsl(mappedYellow).h > 30 && C.rgbToHsl(mappedYellow).h < 70, "yellow keeps amber hue");
+  const adjusted = C.adjustTextColor(ink, mappedPaper, S);
+  assert.ok(adjusted && adjusted.contrast >= 4.5, "dark ink is lifted for contrast on dark paper");
+  assert.ok(C.mapBackgroundColor(ink, S) === null, "already-dark ink is left untouched");
+  const grad = C.mapGradientImage("linear-gradient(oklch(0.975 0.015 96), oklch(0.902 0.173 96.7))", S);
+  assert.ok(grad && grad.indexOf("oklch(0.975") === -1, "oklch gradient stops darkened");
+});
+
+test("uniform dark SPA viewport is recognized as native dark even when html/body look light", () => {
+  const samples = [];
+  for (let i = 0; i < 47; i++) samples.push({ lum: 0.008, isDark: true });
+  const info = C.analyzeDarkCoverage(samples, {
+    htmlLum: 1, bodyLum: 1, bodyTextLum: 0.01, colorSchemeDark: false
+  });
+  assert.equal(info.isNativeDark, true);
+  assert.equal(info.reason, "uniform-dark-viewport");
+
+  const darkHeaderOnly = C.analyzeDarkCoverage(
+    [{ lum: 0.01, isDark: true }, { lum: 0.95, isDark: false }, { lum: 0.95, isDark: false }],
+    { htmlLum: 1, bodyLum: 1, bodyTextLum: 0.01, colorSchemeDark: false }
+  );
+  assert.equal(darkHeaderOnly.isNativeDark, false);
+});
