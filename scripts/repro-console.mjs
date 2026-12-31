@@ -21,6 +21,7 @@ const PNG = Buffer.from(
 );
 
 const HTML = `<!doctype html><html><head><meta charset="utf-8"><title>Preload Fixture</title>
+<link rel="stylesheet" href="/styles.css" />
 <link rel="preload" as="image" href="/hero.png" />
 <link rel="preload" as="image" href="/hover.png" />
 <style>
@@ -30,10 +31,13 @@ const HTML = `<!doctype html><html><head><meta charset="utf-8"><title>Preload Fi
   #card:hover { background-color:#2563eb; color:#fff; background-image:url("/hover.png"); }
   .tile { width:200px; height:120px; margin-top:14px; background-image:url("/hero.png"); background-size:cover; }
   .tile:hover { background-color:#ef4444; }
+  #plainBtn { margin-top:14px; padding:12px 18px; border:0; background-color:#eeeeee; color:#111111; font-size:15px; }
+  #plainBtn:hover { background-color:#2563eb; color:#ffffff; }
 </style></head><body>
   <div class="wrap">
     <div id="card" style="color:#111111">Hover card with preloaded background</div>
     <div class="tile" id="tile" style="background-color:#fafafa">Tile</div>
+    <button id="plainBtn">Plain hover button</button>
   </div>
 </body></html>`;
 
@@ -42,6 +46,11 @@ const server = http.createServer((req, res) => {
   if (p === "/preload.html") {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     res.end(HTML);
+    return;
+  }
+  if (p === "/styles.css") {
+    res.writeHead(200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(".legacy { position-visibility: anchors-visible; color: #222; }\n.other { color: #333; }\n");
     return;
   }
   if (p === "/hero.png" || p === "/hover.png") {
@@ -165,7 +174,7 @@ await page.send("Page.enable");
 page.on("Log.entryAdded", (e) => logs.push(`[Log ${e.entry.level}/${e.entry.source}] ${e.entry.text}`));
 page.on("Runtime.consoleAPICalled", (e) => {
   const text = (e.args || []).map((a) => a.value || a.description || "").join(" ");
-  if (/preload|cross-world|dp-dbg/i.test(text)) logs.push(`[console.${e.type}] ${text}`);
+  if (/preload|cross-world|dp-dbg|anchors-visible/i.test(text)) logs.push(`[console.${e.type}] ${text}`);
 });
 await sleep(1200);
 await page.send("Page.bringToFront");
@@ -177,6 +186,11 @@ await sleep(400);
 const rect2 = await page.eval(`document.getElementById('tile').getBoundingClientRect().toJSON()`);
 if (!process.env.NO_HOVER) await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect2.x + 40, y: rect2.y + 40 });
 await sleep(400);
+if (!process.env.NO_HOVER) {
+  const rect3 = await page.eval(`document.getElementById('plainBtn').getBoundingClientRect().toJSON()`);
+  await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rect3.x + 20, y: rect3.y + 12 });
+  await sleep(400);
+}
 await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
 await sleep(400);
 

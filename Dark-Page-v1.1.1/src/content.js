@@ -365,38 +365,58 @@
   // fetch that image from the isolated world under a different CSP than the page's preload,
   // logging "A preload ... cross-world-for-csp resource mismatch". Those elements keep their
   // base mapping and are simply not hover-probed.
-  let hoverImageSelectors = null;
-  let hoverImageSelectorsAt = 0;
+  const hoverImageSelectorCache = new WeakMap(); // root node -> { at, list }
 
-  function collectHoverImageSelectors() {
+  function collectHoverImageSelectors(scopeRoot) {
+    const scope = scopeRoot || document;
     const now = Date.now();
-    if (hoverImageSelectors && now - hoverImageSelectorsAt < 4000) return hoverImageSelectors;
+    const cached = hoverImageSelectorCache.get(scope);
+    if (cached && now - cached.at < 4000) return cached.list;
     const out = [];
     const scanRules = (rules) => {
       for (let i = 0; i < rules.length; i++) {
         const rule = rules[i];
         if (!rule) continue;
-        if (rule.cssRules && rule.cssRules.length) { scanRules(rule.cssRules); continue; }
-        if (!rule.selectorText || !rule.style) continue;
-        if (!/:(hover|focus-visible|focus-within|active)/.test(rule.selectorText)) continue;
-        const bgImg = rule.style.getPropertyValue("background-image") || rule.style.getPropertyValue("background") || "";
+        const nested = rule.cssRules;
+        if (nested && nested.length) { scanRules(nested); continue; }
+        // Check the selector BEFORE touching rule.style: reading a rule's CSSStyleDeclaration
+        // parses its declaration block and can emit Chromium deprecation warnings for
+        // unrelated properties (e.g. "position-visibility: anchors-visible").
+        const sel = rule.selectorText;
+        if (typeof sel !== "string" || !/:(hover|focus-visible|focus-within|active)/.test(sel)) continue;
+        const style = rule.style;
+        if (!style) continue;
+        const bgImg = style.getPropertyValue("background-image") || style.getPropertyValue("background") || "";
         if (bgImg.indexOf("url(") === -1) continue;
-        out.push(rule.selectorText);
+        out.push(sel);
       }
     };
-    const sheets = document.styleSheets || [];
-    for (let i = 0; i < sheets.length; i++) {
-      try { if (sheets[i].cssRules) scanRules(sheets[i].cssRules); } catch (_) {}
+    const scanSheetList = (sheets) => {
+      if (!sheets) return;
+      for (let i = 0; i < sheets.length; i++) {
+        try { if (sheets[i].cssRules) scanRules(sheets[i].cssRules); } catch (_) {}
+      }
+    };
+    if (scope === document) {
+      scanSheetList(document.styleSheets);
+      scanSheetList(document.adoptedStyleSheets);
+    } else {
+      scanSheetList(scope.styleSheets);
+      scanSheetList(scope.adoptedStyleSheets);
     }
-    hoverImageSelectors = out;
-    hoverImageSelectorsAt = now;
+    hoverImageSelectorCache.set(scope, { at: now, list: out });
     return out;
   }
 
   function hoverMayLoadImage(el, st) {
     if (st && st.origBgImg && st.origBgImg.indexOf("url(") !== -1) return true;
     if (st && st.appliedGrKind === "overlay") return true;
-    const sels = collectHoverImageSelectors();
+    let scopeRoot = document;
+    try {
+      const rn = el.getRootNode ? el.getRootNode() : document;
+      if (rn && rn.nodeType === 11) scopeRoot = rn; // ShadowRoot
+    } catch (_) {}
+    const sels = collectHoverImageSelectors(scopeRoot);
     if (!sels.length) return false;
     for (let i = 0; i < sels.length; i++) {
       const parts = sels[i].split(",");
@@ -1810,7 +1830,7 @@
     const countAttrs = (sel) => { try { return document.querySelectorAll(sel).length; } catch (_) { return 0; } };
     return {
       generatedAt: new Date().toISOString(),
-      extensionVersion: "1.1.2",
+      extensionVersion: "1.1.3",
       url: location.href,
       hostname: hostKey,
       viewport: { width: vw, height: vh },

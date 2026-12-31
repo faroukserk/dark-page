@@ -4,40 +4,40 @@ Smart dark mode for the web. Dark Page turns bright and colored backgrounds dark
 
 Most "dark mode" userscripts simply apply `filter: invert(1)` to the whole page. That flips photos into negatives, washes out video, and mangles colors. Dark Page takes a different approach: it reads computed background colors and rewrites only the surfaces that need darkening, preserving hue and protecting media.
 
-**Current version: 1.1.2** | **Manifest V3** | **License: MIT**
+**Current version: 1.1.3** | **Manifest V3** | **License: MIT**
 
 ---
 
-## Download (version 1.1.2)
+## Download (version 1.1.3)
 
 Two formats are provided per browser:
 
 - **Installable package** (`.crx` for Chromium browsers, `.xpi` for Firefox) — a signed, ready-to-load extension archive.
 - **Unpacked ZIP** (`.zip`) — the extension folder plus `INSTALL.txt`, for **Load unpacked** or uploading to a browser's extension store.
 
-All assets are on the [v1.1.2 Releases page](https://github.com/faroukserk/dark-page/releases/tag/v1.1.2). Older versions: [v1.1.1](https://github.com/faroukserk/dark-page/releases/tag/v1.1.1), [v1.1.0](https://github.com/faroukserk/dark-page/releases/tag/v1.1.0), [v1.0.0 ZIP](https://github.com/faroukserk/dark-page/blob/main/Dark-Page-v1.0.0.zip). Source code: [Download ZIP](https://github.com/faroukserk/dark-page/archive/refs/heads/main.zip).
+All assets are on the [v1.1.3 Releases page](https://github.com/faroukserk/dark-page/releases/tag/v1.1.3). Older versions: [v1.1.2](https://github.com/faroukserk/dark-page/releases/tag/v1.1.2), [v1.1.1](https://github.com/faroukserk/dark-page/releases/tag/v1.1.1), [v1.1.0](https://github.com/faroukserk/dark-page/releases/tag/v1.1.0), [v1.0.0 ZIP](https://github.com/faroukserk/dark-page/blob/main/Dark-Page-v1.0.0.zip). Source code: [Download ZIP](https://github.com/faroukserk/dark-page/archive/refs/heads/main.zip).
 
-### Installable packages (v1.1.2)
+### Installable packages (v1.1.3)
 
 | Browser | Installable package | Format |
 | --- | --- | --- |
-| **Google Chrome** | [Dark-Page-v1.1.2-Chrome.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Chrome.crx) | Signed CRX3 |
-| **Microsoft Edge** | [Dark-Page-v1.1.2-Edge.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Edge.crx) | Signed CRX3 |
-| **Brave** | [Dark-Page-v1.1.2-Brave.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Brave.crx) | Signed CRX3 |
-| **Opera** | [Dark-Page-v1.1.2-Opera.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Opera.crx) | Signed CRX3 |
-| **Vivaldi** | [Dark-Page-v1.1.2-Vivaldi.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Vivaldi.crx) | Signed CRX3 |
-| **Mozilla Firefox** | [Dark-Page-v1.1.2-Firefox.xpi](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Firefox.xpi) | WebExtension XPI |
+| **Google Chrome** | [Dark-Page-v1.1.3-Chrome.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Chrome.crx) | Signed CRX3 |
+| **Microsoft Edge** | [Dark-Page-v1.1.3-Edge.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Edge.crx) | Signed CRX3 |
+| **Brave** | [Dark-Page-v1.1.3-Brave.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Brave.crx) | Signed CRX3 |
+| **Opera** | [Dark-Page-v1.1.3-Opera.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Opera.crx) | Signed CRX3 |
+| **Vivaldi** | [Dark-Page-v1.1.3-Vivaldi.crx](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Vivaldi.crx) | Signed CRX3 |
+| **Mozilla Firefox** | [Dark-Page-v1.1.3-Firefox.xpi](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Firefox.xpi) | WebExtension XPI |
 
-### Unpacked / store-submission ZIPs (v1.1.2)
+### Unpacked / store-submission ZIPs (v1.1.3)
 
 | Browser | Download | Version |
 | --- | --- | --- |
-| **Google Chrome** | [Dark-Page-v1.1.2-Chrome.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Chrome.zip) | 1.1.2 |
-| **Microsoft Edge** | [Dark-Page-v1.1.2-Edge.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Edge.zip) | 1.1.2 |
-| **Brave** | [Dark-Page-v1.1.2-Brave.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Brave.zip) | 1.1.2 |
-| **Opera** | [Dark-Page-v1.1.2-Opera.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Opera.zip) | 1.1.2 |
-| **Vivaldi** | [Dark-Page-v1.1.2-Vivaldi.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Vivaldi.zip) | 1.1.2 |
-| Any Chromium browser | [Dark-Page-v1.1.2.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2.zip) (universal) | 1.1.2 |
+| **Google Chrome** | [Dark-Page-v1.1.3-Chrome.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Chrome.zip) | 1.1.3 |
+| **Microsoft Edge** | [Dark-Page-v1.1.3-Edge.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Edge.zip) | 1.1.3 |
+| **Brave** | [Dark-Page-v1.1.3-Brave.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Brave.zip) | 1.1.3 |
+| **Opera** | [Dark-Page-v1.1.3-Opera.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Opera.zip) | 1.1.3 |
+| **Vivaldi** | [Dark-Page-v1.1.3-Vivaldi.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Vivaldi.zip) | 1.1.3 |
+| Any Chromium browser | [Dark-Page-v1.1.3.zip](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3.zip) (universal) | 1.1.3 |
 
 Each ZIP contains an unpacked extension at its root (`manifest.json`, `background.js`, `icons/`, `src/`, `INSTALL.txt`). Extract it and load the extracted folder — do **not** load the `.zip` file itself or the repository root (which also contains tests and scripts).
 
@@ -49,12 +49,12 @@ Dark Page is a Manifest V3 extension. It is not published in any browser store y
 
 | Browser | Minimum version | Installable file | Recommended install steps |
 | --- | --- | --- | --- |
-| **Google Chrome** | 120+ | [Chrome CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Chrome.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Chrome.zip) | Chrome blocks drag-and-drop of non-Store `.crx` files for most users, so use the ZIP: extract, open `chrome://extensions`, enable **Developer mode** (top right), click **Load unpacked**, select the extracted folder. The `.crx` is for enterprise/policy deployment. |
-| **Microsoft Edge** | 120+ | [Edge CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Edge.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Edge.zip) | Open `edge://extensions`, enable **Developer mode** (left sidebar), and drag the `.crx` onto the page; or extract the ZIP and click **Load unpacked**. |
-| **Brave** | 1.60+ | [Brave CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Brave.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Brave.zip) | Extract the ZIP, open `brave://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. The `.crx` is available for policy/CRX-sideload setups. |
-| **Opera** | 106+ | [Opera CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Opera.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Opera.zip) | Extract the ZIP, open `opera://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
-| **Vivaldi** | 6.5+ | [Vivaldi CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Vivaldi.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Vivaldi.zip) | Extract the ZIP, open `vivaldi://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
-| **Mozilla Firefox** | 109+ | [Firefox XPI](https://github.com/faroukserk/dark-page/releases/download/v1.1.2/Dark-Page-v1.1.2-Firefox.xpi) | Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and pick the `.xpi`. The add-on stays until Firefox restarts; permanent installation requires AMO signing. |
+| **Google Chrome** | 120+ | [Chrome CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Chrome.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Chrome.zip) | Chrome blocks drag-and-drop of non-Store `.crx` files for most users, so use the ZIP: extract, open `chrome://extensions`, enable **Developer mode** (top right), click **Load unpacked**, select the extracted folder. The `.crx` is for enterprise/policy deployment. |
+| **Microsoft Edge** | 120+ | [Edge CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Edge.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Edge.zip) | Open `edge://extensions`, enable **Developer mode** (left sidebar), and drag the `.crx` onto the page; or extract the ZIP and click **Load unpacked**. |
+| **Brave** | 1.60+ | [Brave CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Brave.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Brave.zip) | Extract the ZIP, open `brave://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. The `.crx` is available for policy/CRX-sideload setups. |
+| **Opera** | 106+ | [Opera CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Opera.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Opera.zip) | Extract the ZIP, open `opera://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
+| **Vivaldi** | 6.5+ | [Vivaldi CRX](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Vivaldi.crx) / [ZIP](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Vivaldi.zip) | Extract the ZIP, open `vivaldi://extensions`, enable **Developer mode**, click **Load unpacked**, select the extracted folder. |
+| **Mozilla Firefox** | 109+ | [Firefox XPI](https://github.com/faroukserk/dark-page/releases/download/v1.1.3/Dark-Page-v1.1.3-Firefox.xpi) | Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and pick the `.xpi`. The add-on stays until Firefox restarts; permanent installation requires AMO signing. |
 
 **Firefox caveat:** Firefox does not implement Chromium's `match_origin_as_fallback` manifest key, and Firefox builds are not yet covered by the automated E2E suite. The XPI is provided for testing; please report any Firefox-specific issues.
 
@@ -178,12 +178,12 @@ scripts/diagnose-site.mjs  Site diagnostic probe
 scripts/cf-probe.mjs       Cloudflare challenge probe
 tests/core.test.cjs        Node unit tests for color/native-dark logic
 tests/screenshots/         Visual verification captures
-Dark-Page-v1.1.2-Chrome.zip   Per-browser release packages (same runtime + INSTALL.txt)
-Dark-Page-v1.1.2-Edge.zip
-Dark-Page-v1.1.2-Brave.zip
-Dark-Page-v1.1.2-Opera.zip
-Dark-Page-v1.1.2-Vivaldi.zip
-Dark-Page-v1.1.2.zip          Universal Chromium package
+Dark-Page-v1.1.3-Chrome.zip   Per-browser release packages (same runtime + INSTALL.txt)
+Dark-Page-v1.1.3-Edge.zip
+Dark-Page-v1.1.3-Brave.zip
+Dark-Page-v1.1.3-Opera.zip
+Dark-Page-v1.1.3-Vivaldi.zip
+Dark-Page-v1.1.3.zip          Universal Chromium package
 ```
 
 ### Run tests
@@ -202,6 +202,12 @@ Copy the runtime files (`manifest.json`, `background.js`, `icons/`, `src/`) into
 ---
 
 ## Changelog
+
+### 1.1.3
+- Fixed repeated Chromium console warning `The position-visibility: anchors-visible value has been deprecated` on sites with large external stylesheets (e.g. GitHub). The hover-image stylesheet scanner now checks a rule's selector before reading its `CSSStyleDeclaration`, so it never parses declaration blocks of unrelated rules.
+- Hardened background badge updates against `Uncaught (in promise) Error: No tab with id: ...` when a tab closes mid-update; wrapped shortcut/install handlers in error guards.
+- Hover-image detection now also scans constructed adopted stylesheets and shadow-root stylesheets.
+- Extended the console-warning regression test to cover CSS deprecation warnings.
 
 ### 1.1.2
 - Fixed console warning on hover over image-backed elements (e.g. Facebook): `A preload for '...webp' is found, but is not used because it is a cross-world-for-csp resource mismatch`. Hover probes no longer run on elements whose base or `:hover`/`:focus` state uses a CSS `background-image`, and document roots (html/body) are never hover-probed, so the content script no longer triggers isolated-world image fetches.

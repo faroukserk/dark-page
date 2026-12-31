@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dark Page</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../icons/icon32.png" alt="" class="brand-icon" width="28" height="28" />
+      <div class="brand-text">
+        <span class="brand-name">Dark Page</span>
+        <span class="brand-sub">Smart dark mode</span>
+      </div>
+    </div>
+    <label class="switch" title="Enable or disable Dark Page everywhere">
+      <input type="checkbox" id="globalEnabled" aria-label="Enable Dark Page globally" />
+      <span class="track"><span class="thumb"></span></span>
+    </label>
+  </header>
+
+  <main class="content">
+    <!-- Current site -->
+    <section class="card site-card">
+      <div class="site-head">
+        <div class="site-id">
+          <div class="favicon-wrap">
+            <img id="favicon" class="favicon" alt="" hidden />
+            <span id="faviconFallback" class="favicon-fallback">A</span>
+          </div>
+          <div class="site-domain-wrap">
+            <div id="hostname" class="hostname">Loading…</div>
+            <div class="status-line">
+              <span id="statusDot" class="status-dot"></span>
+              <span id="statusText" class="status-text">Checking page…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p id="statusDesc" class="status-desc"></p>
+
+      <div class="segmented" role="radiogroup" aria-label="Dark Page mode for this site" id="modeGroup">
+        <button type="button" class="seg-btn" data-mode="auto" role="radio">Auto</button>
+        <button type="button" class="seg-btn" data-mode="on" role="radio">Force</button>
+        <button type="button" class="seg-btn" data-mode="off" role="radio">Off</button>
+      </div>
+      <div id="modeHint" class="mode-hint">Darkens light sites, steps aside for native dark themes.</div>
+      <button type="button" id="resetSiteRule" class="link-btn" hidden>Reset to global default</button>
+    </section>
+
+    <!-- Appearance -->
+    <section class="card">
+      <div class="section-head">
+        <h2>Surface tone</h2>
+      </div>
+      <div class="theme-grid" id="themeGrid">
+        <button type="button" class="theme-chip" data-theme="graphite" title="Graphite">
+          <span class="swatch" style="background: #161920"></span>Graphite
+        </button>
+        <button type="button" class="theme-chip" data-theme="oled" title="OLED Black">
+          <span class="swatch" style="background: #050506"></span>OLED
+        </button>
+        <button type="button" class="theme-chip" data-theme="midnight" title="Midnight Blue">
+          <span class="swatch" style="background: #0e1a2b"></span>Midnight
+        </button>
+        <button type="button" class="theme-chip" data-theme="warm" title="Warm Sepia">
+          <span class="swatch" style="background: #1d1814"></span>Sepia
+        </button>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">
+          <label for="darkness">Darkness</label>
+          <span id="darknessValue" class="mono-value">65%</span>
+        </div>
+        <input type="range" id="darkness" min="0" max="100" step="1" value="65" />
+        <div class="slider-scale"><span>Soft dim</span><span>Deep black</span></div>
+      </div>
+    </section>
+
+    <!-- Smart protection -->
+    <section class="card">
+      <div class="setting-row">
+        <div class="setting-text">
+          <div class="setting-title">Smart text contrast</div>
+          <div class="setting-desc">Lift only unreadable text. Readable colors &amp; hues stay as-is.</div>
+        </div>
+        <label class="switch small">
+          <input type="checkbox" id="textGuard" aria-label="Smart text contrast" />
+          <span class="track"><span class="thumb"></span></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="setting-row">
+        <div class="setting-text">
+          <div class="setting-title">Dark icon rescue</div>
+          <div class="setting-desc">Brighten near-black SVG icons that vanish on dark.</div>
+        </div>
+        <label class="switch small">
+          <input type="checkbox" id="iconGuard" aria-label="Dark icon rescue" />
+          <span class="track"><span class="thumb"></span></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="setting-row locked-row">
+        <div class="shield-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="setting-text">
+          <div class="setting-title">Images &amp; media protected <span class="always-pill">Always on</span></div>
+          <div class="setting-desc">Zero invert filters. Photos, video &amp; canvas stay exact.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats & actions -->
+    <div class="stats-line">
+      <span><b id="statBg">–</b> darkened · <b id="statKept">–</b> kept · <b id="statLifted">–</b> lifted</span>
+      <span class="shortcut-hint"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd></span>
+    </div>
+
+    <footer class="footer-actions">
+      <button type="button" id="rescanBtn" class="btn secondary" title="Re-analyze and re-apply Dark Page on this page">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        Re-scan page
+      </button>
+      <button type="button" id="optionsBtn" class="btn secondary">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        Site rules
+      </button>
+    </footer>
+  </main>
+
+  <script src="core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

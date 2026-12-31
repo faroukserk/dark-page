@@ -87,43 +87,49 @@ function normalizeFileHost(url) {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  await getSettings(); // ensure object shape readable
-  const data = await chrome.storage.local.get(STORAGE_KEY);
-  if (!data[STORAGE_KEY]) {
-    await chrome.storage.local.set({ [STORAGE_KEY]: DEFAULTS });
-  }
-  if (chrome.action && chrome.action.setBadgeTextColor) {
-    try { await chrome.action.setBadgeTextColor({ color: "#ffffff" }); } catch (_) {}
-  }
+  try {
+    await getSettings(); // ensure object shape readable
+    const data = await chrome.storage.local.get(STORAGE_KEY);
+    if (!data[STORAGE_KEY]) {
+      await chrome.storage.local.set({ [STORAGE_KEY]: DEFAULTS });
+    }
+    if (chrome.action && chrome.action.setBadgeTextColor) {
+      try { await chrome.action.setBadgeTextColor({ color: "#ffffff" }); } catch (_) {}
+    }
+  } catch (_) {}
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command !== "toggle-site" && command !== "force-site") return;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || !tab.id) return;
+  try {
+    if (command !== "toggle-site" && command !== "force-site") return;
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.id) return;
 
-  if (command === "force-site") {
-    await setSiteMode(tab, "on");
-    return;
-  }
-
-  const status = await queryTabStatus(tab.id);
-  if (status) {
-    if (status.state === "off" || status.siteMode === "off") {
-      await setSiteMode(tab, "auto");
-    } else if (status.state === "native-dark") {
-      await setSiteMode(tab, "on"); // site is natively dark -> user wants it darker/forced
-    } else {
-      await setSiteMode(tab, "off");
+    if (command === "force-site") {
+      await setSiteMode(tab, "on");
+      return;
     }
-    return;
-  }
 
-  // Fallback when content script isn't reachable.
-  const settings = await getSettings();
-  const host = hostFromUrl(tab.url || "");
-  const current = await resolveSiteMode(settings, host);
-  await setSiteMode(tab, current === "off" ? "auto" : "off");
+    const status = await queryTabStatus(tab.id);
+    if (status) {
+      if (status.state === "off" || status.siteMode === "off") {
+        await setSiteMode(tab, "auto");
+      } else if (status.state === "native-dark") {
+        await setSiteMode(tab, "on"); // site is natively dark -> user wants it darker/forced
+      } else {
+        await setSiteMode(tab, "off");
+      }
+      return;
+    }
+
+    // Fallback when content script isn't reachable.
+    const settings = await getSettings();
+    const host = hostFromUrl(tab.url || "");
+    const current = await resolveSiteMode(settings, host);
+    await setSiteMode(tab, current === "off" ? "auto" : "off");
+  } catch (_) {
+    /* tab may have closed or permission changed mid-action */
+  }
 });
 
 // Content scripts push their state so the toolbar badge mirrors what is happening.
@@ -146,8 +152,12 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   }
 
   try {
-    chrome.action.setBadgeText({ tabId, text });
-    chrome.action.setBadgeBackgroundColor({ tabId, color });
+    // MV3 APIs return promises; a closing tab rejects them asynchronously with
+    // "No tab with id: ...". Swallow both sync throws and async rejections.
+    const p1 = chrome.action.setBadgeText({ tabId, text });
+    if (p1 && typeof p1.catch === "function") p1.catch(() => {});
+    const p2 = chrome.action.setBadgeBackgroundColor({ tabId, color });
+    if (p2 && typeof p2.catch === "function") p2.catch(() => {});
   } catch (_) {
     /* tab may have closed */
   }

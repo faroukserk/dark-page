@@ -180,6 +180,7 @@ const PAGES = {
   "/preload-hover.html": `<!doctype html><html><head><meta charset="utf-8"><title>Preload Hover Fixture</title>
     <link rel="preload" as="image" href="/hero.png" />
     <link rel="preload" as="image" href="/hover.png" />
+    <link rel="stylesheet" href="/hover-styles.css" />
     <style>
       html, body { margin:0; background:#ffffff; color:#111111; font-family:sans-serif; }
       .wrap { padding:20px; }
@@ -226,6 +227,13 @@ const server = http.createServer((req, res) => {
   if (pathname === "/hero.png" || pathname === "/hover.png") {
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
     res.end(PNG_1PX);
+    return;
+  }
+  if (pathname === "/hover-styles.css") {
+    res.writeHead(200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "no-store" });
+    // External stylesheet: reading unrelated rules' CSSStyleDeclaration used to emit Chromium's
+    // "position-visibility: anchors-visible" deprecation warning from the hover-rule scanner.
+    res.end(".legacy-panel { position-visibility: anchors-visible; color: #222222; }\n.other-panel { color: #333333; }\n");
     return;
   }
   if (PAGES[pathname] || HEADERS[pathname]) {
@@ -943,12 +951,14 @@ try {
   const consoleWarnings = [];
   await preload.client.send("Log.enable");
   preload.client.on("Log.entryAdded", (e) => {
-    if (/cross-world-for-csp|preload/i.test(e.entry.text || "")) consoleWarnings.push(e.entry.text);
+    if (/cross-world-for-csp|preload|anchors-visible|position-visibility/i.test(e.entry.text || "")) {
+      consoleWarnings.push(e.entry.text);
+    }
   });
   await preload.client.send("Page.bringToFront");
   await sleep(150);
 
-  await check("Hover probe on image-backed elements emits no cross-world preload warnings", async () => {
+  await check("Hover scanning emits no cross-world preload or CSS deprecation warnings", async () => {
     const cardRect = await preload.client.eval(`document.getElementById('preloadCard').getBoundingClientRect().toJSON()`);
     await preload.client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: cardRect.x + 40, y: cardRect.y + 40 });
     await sleep(450);
@@ -962,7 +972,7 @@ try {
     })`);
     await preload.client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 3, y: 3 });
     await sleep(300);
-    assert(consoleWarnings.length === 0, "cross-world preload warning emitted: " + JSON.stringify(consoleWarnings));
+    assert(consoleWarnings.length === 0, "console warning emitted: " + JSON.stringify(consoleWarnings));
     assert(hover.isHover, "plain button was not hovered");
     assert(hover.hue > 195 && hover.hue < 245, "plain hover button should still show darkened blue hover, hue=" + hover.hue);
   });

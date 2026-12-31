@@ -269,7 +269,10 @@
     });
 
     $("optionsBtn").addEventListener("click", () => {
-      try { chrome.runtime.openOptionsPage(); } catch (_) {}
+      try {
+        const p = chrome.runtime.openOptionsPage();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch (_) {}
     });
 
     try {
