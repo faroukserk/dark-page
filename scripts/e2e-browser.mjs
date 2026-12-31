@@ -8,6 +8,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -17,6 +18,56 @@ const SHOTS_DIR = path.join(ROOT, "tests", "screenshots");
 fs.mkdirSync(SHOTS_DIR, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Minimal dependency-free solid-color RGB PNG writer (for backdrop fixtures). */
+const CRC_TABLE = (() => {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c;
+  }
+  return t;
+})();
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const crc = Buffer.alloc(4);
+  let c = 0xffffffff;
+  for (const byte of body) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  crc.writeUInt32BE((c ^ 0xffffffff) >>> 0, 0);
+  return Buffer.concat([len, body, crc]);
+}
+
+function makeSolidPng(r, g, b, w = 8, h = 8) {
+  const stride = w * 3 + 1;
+  const raw = Buffer.alloc(stride * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * stride] = 0;
+    for (let x = 0; x < w; x++) {
+      const o = y * stride + 1 + x * 3;
+      raw[o] = r;
+      raw[o + 1] = g;
+      raw[o + 2] = b;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // color type RGB
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", zlib.deflateSync(raw)),
+    pngChunk("IEND", Buffer.alloc(0))
+  ]);
+}
+
+const WASH_BRIGHT_PNG = makeSolidPng(246, 251, 244); // luminance ~0.95 decorative wash
+const WASH_DARK_PNG = makeSolidPng(18, 20, 24); // luminance ~0.01 backdrop
 
 /* -------------------- Test fixture pages -------------------- */
 
@@ -217,6 +268,32 @@ const PAGES = {
       <div class="grad">Gradient surface</div></main>
     </body></html>`,
 
+  "/backdrop.html": `<!doctype html><html><head><meta charset="utf-8"><title>Backdrop Wash Fixture</title>
+    <style>
+      html, body { margin:0; background:#ffffff; color:#111111; font-family:sans-serif; }
+      .backdrop { min-height: 320px; padding: 48px 28px;
+        background-color: #fdfdfb;
+        background-image: url("/wash.png");
+        background-repeat: no-repeat;
+        background-size: 1200px 420px;
+        background-position: 50% 0%; }
+      .backdrop h1 { font-size: 30px; margin: 0 0 10px; }
+      .dark-backdrop { margin-top: 30px; min-height: 160px; padding: 30px 28px;
+        background-color: #fdfdfb;
+        background-image: url("/darkwash.png");
+        background-repeat: no-repeat;
+        background-size: 1200px 220px;
+        background-position: 50% 0%; }
+    </style></head><body>
+      <div class="backdrop" id="bd">
+        <h1 id="bdTitle">Pick your plan</h1>
+        <p id="bdText">Readable text over a bright decorative wash.</p>
+      </div>
+      <div class="dark-backdrop" id="dbd">
+        <p id="dbdText">Text over a dark decorative wash.</p>
+      </div>
+    </body></html>`,
+
   "/player.html": `<!doctype html><html><head><meta charset="utf-8"><title>Player Bar Fixture</title>
     <style>
       html, body { margin:0; background:#0f0f0f; color:#eeeeee; font-family:sans-serif; }
@@ -249,6 +326,16 @@ const server = http.createServer((req, res) => {
   if (pathname === "/hero.png" || pathname === "/hover.png") {
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
     res.end(PNG_1PX);
+    return;
+  }
+  if (pathname === "/wash.png") {
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
+    res.end(WASH_BRIGHT_PNG);
+    return;
+  }
+  if (pathname === "/darkwash.png") {
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
+    res.end(WASH_DARK_PNG);
     return;
   }
   if (pathname === "/hover-styles.css") {
@@ -1045,6 +1132,44 @@ try {
     assert(out.grad.indexOf("oklch(97.5%") === -1, "oklch gradient stops were not darkened: " + out.grad);
   });
   await closePage(oklch);
+
+  /* 5g. Bright no-repeat backdrop washes get dimmed via pixel probe; text beneath is lifted */
+  await resetSettings();
+  const backdrop = await openPage(baseUrl + "/backdrop.html");
+  await waitForStatus(backdrop.tabId, `(s) => s.state === 'active'`, 8000, "backdrop page active");
+  await backdrop.client.eval(HELPERS_SRC);
+  // Probe runs async (fetch + decode + rescan): poll for the overlay to appear.
+  let overlaySeen = false;
+  for (let i = 0; i < 60 && !overlaySeen; i++) {
+    await sleep(250);
+    overlaySeen = await backdrop.client.eval(
+      `getComputedStyle(document.getElementById('bd')).backgroundImage.indexOf('linear-gradient(rgba(') !== -1`
+    );
+  }
+  await check("Bright no-repeat backdrop wash is dimmed and text beneath is lifted (pixel probe)", async () => {
+    assert(overlaySeen, "dark overlay was never applied to the bright wash");
+    const out = await backdrop.client.eval(`(() => {
+      const t = window.__t;
+      const bd = document.getElementById('bd');
+      const h1 = document.getElementById('bdTitle');
+      const p = document.getElementById('bdText');
+      return {
+        bgImg: getComputedStyle(bd).backgroundImage,
+        h1Color: getComputedStyle(h1).color,
+        h1Lum: t.lum(t.parse(getComputedStyle(h1).color)),
+        pLum: t.lum(t.parse(getComputedStyle(p).color))
+      };
+    })()`);
+    assert(/url\(/.test(out.bgImg), "original image must be preserved under the overlay: " + out.bgImg.slice(0, 120));
+    assert(out.h1Lum > 0.45 && out.pLum > 0.45, "text over the bright wash should be lifted: " + JSON.stringify(out));
+    const dark = await backdrop.client.eval(`(() => ({
+      img: getComputedStyle(document.getElementById('dbd')).backgroundImage,
+      txt: getComputedStyle(document.getElementById('dbdText')).color
+    }))()`);
+    assert(dark.img.indexOf("linear-gradient(rgba(") === -1, "dark wash must not be dimmed: " + dark.img);
+    assert(dark.txt === "rgb(17, 17, 17)", "text over dark wash stays untouched: " + dark.txt);
+  });
+  await closePage(backdrop);
 
   /* 6. Popup UI: real chrome.storage + messaging to live test tab, plus screenshot */
   await resetSettings({ sites: { [normHost]: "auto" } });

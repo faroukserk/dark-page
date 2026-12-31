@@ -255,6 +255,111 @@
     return parsed;
   }
 
+  /* ---------- Decorative backdrop-image brightness probe ----------
+   * A no-repeat url() background of fixed pixel size is usually a soft
+   * "aurora"/gradient wash that paints like a light surface, not a photo.
+   * When such a wash sits behind dark text, darkening the page would leave
+   * that text unreadable, so we probe the image's average luminance (CORS
+   * fetch + tiny OffscreenCanvas sample) and dim bright washes with the same
+   * overlay used for repeating textures. Dark results and probe failures
+   * fall back to the conservative photo behavior (text untouched). */
+
+  const bgImageProbeCache = new Map(); // url -> { status: bright|dark|failed, lum, at }
+  const bgProbeWaiters = new Map(); // url -> Set<el> (elements waiting on first probe)
+  let bgProbeInFlight = 0;
+  const BG_PROBE_TTL = 600000;
+  const BG_PROBE_BRIGHT_LUM = 0.5;
+
+  function firstUrlInCssImage(cssImage) {
+    if (typeof cssImage !== "string") return null;
+    const m = cssImage.match(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/);
+    return m ? m[2] : null;
+  }
+
+  function probeRecordFor(cssImage) {
+    const url = firstUrlInCssImage(cssImage);
+    if (!url) return null;
+    const rec = bgImageProbeCache.get(url);
+    return rec && Date.now() - rec.at < BG_PROBE_TTL ? rec : null;
+  }
+
+  async function probeImageBrightness(url) {
+    const cached = bgImageProbeCache.get(url);
+    if (cached && Date.now() - cached.at < BG_PROBE_TTL) return cached;
+    if (bgProbeInFlight >= 3 || typeof fetch !== "function") return null;
+    bgProbeInFlight++;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      let res;
+      try {
+        res = await fetch(url, { mode: "cors", credentials: "omit", cache: "force-cache", signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!res.ok) throw new Error("http " + res.status);
+      const blob = await res.blob();
+      const bmp = await createImageBitmap(blob);
+      const rec = { status: "failed", lum: null, at: Date.now() };
+      try {
+        const w = Math.max(1, Math.min(48, bmp.width || 48));
+        const h = Math.max(1, Math.min(48, bmp.height || 48));
+        const cnv = new OffscreenCanvas(w, h);
+        const g = cnv.getContext("2d", { willReadFrequently: true });
+        g.drawImage(bmp, 0, 0, w, h);
+        const data = g.getImageData(0, 0, w, h).data;
+        const lin = (v) => {
+          v /= 255;
+          return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        };
+        let lumSum = 0;
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 8) continue; // ignore fully transparent pixels
+          lumSum += 0.2126 * lin(data[i]) + 0.7152 * lin(data[i + 1]) + 0.0722 * lin(data[i + 2]);
+          count++;
+        }
+        rec.lum = count ? Math.round((lumSum / count) * 1000) / 1000 : 1;
+        rec.status = rec.lum >= BG_PROBE_BRIGHT_LUM ? "bright" : "dark";
+      } finally {
+        try { bmp.close(); } catch (_) {}
+      }
+      bgImageProbeCache.set(url, rec);
+      return rec;
+    } catch (_) {
+      const rec = { status: "failed", lum: null, at: Date.now() };
+      bgImageProbeCache.set(url, rec);
+      return rec;
+    } finally {
+      bgProbeInFlight--;
+    }
+  }
+
+  let probeRescanTimer = null;
+  function requestBackdropProbe(el, cssImage) {
+    const url = firstUrlInCssImage(cssImage);
+    if (!url || bgImageProbeCache.has(url)) return;
+    let waiters = bgProbeWaiters.get(url);
+    if (!waiters) {
+      waiters = new Set();
+      bgProbeWaiters.set(url, waiters);
+    }
+    waiters.add(el);
+    if (waiters.size > 1) return; // probe already running for this url
+    probeImageBrightness(url).then((rec) => {
+      bgProbeWaiters.delete(url);
+      if (rec && rec.status === "bright" && state === "active") {
+        // The wash paints like a light surface: re-scan so the dark overlay is
+        // applied to it and the text beneath is re-evaluated for contrast.
+        if (probeRescanTimer != null) clearTimeout(probeRescanTimer);
+        probeRescanTimer = setTimeout(() => {
+          probeRescanTimer = null;
+          if (state === "active") runFullScan();
+        }, 120);
+      }
+    }).catch(() => { bgProbeWaiters.delete(url); });
+  }
+
   function getState(el) {
     let st = stateMap.get(el);
     if (!st) {
@@ -577,12 +682,17 @@
 
   // Decide whether a CSS url(...) background image is decorative and safe to dim.
   // Content photos (cover/contain image cards, <img> elements) are never dimmed in Smart mode.
-  function shouldDarkenUrlBackground(el, tag, cs, mode, hasText) {
+  // Bright no-repeat backdrop washes are dimmed too, based on the pixel probe.
+  function shouldDarkenUrlBackground(el, tag, cs, mode, hasText, probe) {
     const size = cs.backgroundSize || "";
     const photoSized = /cover|contain/.test(size);
     const repeating = repeatsAnyLayer(cs.backgroundRepeat);
     if (tag === "HTML" || tag === "BODY") return !photoSized;
-    if (mode === "smart") return repeating && !photoSized;
+    if (mode === "smart") {
+      if (repeating && !photoSized) return true;
+      if (!photoSized && probe && probe.status === "bright") return true;
+      return false;
+    }
     if (mode === "strong") {
       if (photoSized && !hasText) return false;
       return true;
@@ -868,8 +978,17 @@
     const bgMode = C.normalizeBgImageMode(settings.backgroundImages);
     let overlayApplied = null;
     if (!gradMapped && bgMode !== "off" && C.hasUrlImage(origBgImg)) {
-      if (shouldDarkenUrlBackground(el, tag, cs, bgMode, hasDirectText(el))) {
+      const probeRec = probeRecordFor(origBgImg);
+      if (shouldDarkenUrlBackground(el, tag, cs, bgMode, hasDirectText(el), probeRec)) {
         overlayApplied = C.mapBackgroundImage(origBgImg, settings);
+      }
+      if (
+        !overlayApplied &&
+        bgMode === "smart" &&
+        !repeatsAnyLayer(cs.backgroundRepeat) &&
+        !/cover|contain/.test(cs.backgroundSize || "")
+      ) {
+        requestBackdropProbe(el, origBgImg);
       }
     }
     const newBgImg = gradMapped || overlayApplied;
